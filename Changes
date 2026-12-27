@@ -6,6 +6,9 @@ Revision history for OpenTelemetry-Exporter-OTLP
       type defined there, instead of always as strings. This adds a
       dependency on Type::Tiny.
 
+    * You can now set the types of your own attributes with the new
+      OpenTelemetry::Exporter::OTLP::AttributeTypes class.
+
 0.022     2026-10-15 21:02:56 BST
 
     * The code no longer warns when attempting to encode an undefined

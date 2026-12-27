@@ -15,6 +15,7 @@ use OpenTelemetry::Constants
     -span_status;
 use OpenTelemetry::Trace::SpanContext;
 use OpenTelemetry::Trace::Span::Status;
+use Types::Standard qw( Int Str );
 
 my $scope_mock = mock 'Local::Scope' => add => [
     new                => sub ( $class, %data ) { bless \%data, $class },
@@ -364,6 +365,12 @@ subtest 'Attribute types' => sub {
     is $round_trip->( 'pprof.scope.sample_type_order' => [ 1, '2' ] ), {
         array_value => { values => [ { int_value => 1 }, { int_value => 2 } ] },
     }, 'List';
+
+    my $types = 'OpenTelemetry::Exporter::OTLP::AttributeTypes';
+    $types->register( 'my.int' => Int, 'my.str' => Str );
+
+    is $round_trip->( 'my.int' => '1' ), { int_value    => 1 }, 'Registered integer';
+    is $round_trip->( 'my.str' => 1   ), { string_value => 1 }, 'Registered string';
 };
 
 done_testing;

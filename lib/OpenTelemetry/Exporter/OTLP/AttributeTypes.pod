@@ -1,0 +1,85 @@
+=encoding UTF-8
+
+=head1 NAME
+
+OpenTelemetry::Exporter::OTLP::AttributeTypes - Sets the types of attributes for the OTLP exporter
+
+=head1 SYNOPSIS
+
+    use Types::Standard qw( ArrayRef Bool Enum Int );
+
+    # Load this before the SDK
+    use OpenTelemetry::Exporter::OTLP::AttributeTypes (
+        'myapp.cart.items' => Int,
+        'myapp.cart.ids'   => ArrayRef[Int],
+
+        # A custom type that turns 'yes' and 'no' into booleans
+        'myapp.is_member'  => Bool->no_coercions->plus_coercions(
+            Enum[qw( yes no )], sub { $_ eq 'yes' },
+        ),
+    );
+
+    use OpenTelemetry::SDK;
+
+=head1 DESCRIPTION
+
+Attribute values in OTLP have a type, but Perl does not reliably tell numbers
+from strings. The OTLP exporter chooses the type based on the name of the
+attribute instead.
+
+It already knows the types of the attributes in the
+L<semantic conventions|https://opentelemetry.io/docs/specs/semconv/>. Use this
+module to set the types of your own attributes.
+
+Attributes without a known type are exported as strings, and so are values that
+do not match the type of their attribute.
+
+=head1 METHODS
+
+=head2 register
+
+    $class->register( $name => $type, ... );
+
+Takes a list of attribute names and L<Type::Tiny> types. They apply to all
+exporters in the current process. You can also pass this list when importing
+the module, as shown above.
+
+Register your types before loading L<OpenTelemetry::SDK>. Its batch processor
+exports data from a separate process, which can start as soon as the SDK is
+loaded and will not see any changes made after that.
+
+C<Bool>, C<Int>, C<Num>, and C<Str> from L<Types::Standard>, and any subtypes
+of these, are exported as booleans, integers, doubles, and strings
+respectively. Use C<ArrayRef> for lists of them. All the elements in a list need to
+match its type, so a list with undefined elements is exported as strings.
+
+This method throws an L<OpenTelemetry::X::Unsupported> exception for any other
+type, and an L<OpenTelemetry::X::Invalid> exception for anything that is not a
+type.
+
+If a type has coercions, they are used only on values that do not already match
+it.
+
+C<Bool> has a default coercion that would export the string "false" as true, so
+it is ignored if you use C<Bool>, or a list of them, without adding coercions.
+If you add your own, call C<no_coercions> first to remove the default one.
+
+You cannot change the types in the semantic conventions. Trying to do so logs a
+warning and has no effect.
+
+=head1 SEE ALSO
+
+=over
+
+=item L<OpenTelemetry::Exporter::OTLP>
+
+=item L<Type::Tiny>
+
+=back
+
+=head1 COPYRIGHT AND LICENSE
+
+This software is copyright (c) 2023 by José Joaquín Atria.
+
+This is free software; you can redistribute it and/or modify it under the same
+terms as the Perl 5 programming language system itself.

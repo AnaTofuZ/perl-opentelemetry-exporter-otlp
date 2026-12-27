@@ -52,12 +52,12 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
     method encode_attributes ($v) {
         [
             map {
-                my $kind = OpenTelemetry::Exporter::OTLP::AttributeTypes
-                    ->kind_of( $_, $v->{$_} );
+                my ( $kind, $value ) = OpenTelemetry::Exporter::OTLP::AttributeTypes
+                    ->resolve( $_, $v->{$_} );
 
                 {
                     key   => $_,
-                    value => $self->encode_anyvalue( $v->{$_}, $kind ),
+                    value => $self->encode_anyvalue( $value, $kind ),
                 }
             } keys %$v
         ]
