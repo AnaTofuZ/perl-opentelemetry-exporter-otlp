@@ -27,6 +27,8 @@ my %OTLP = (
 
 my %CONVENTIONS;
 while ( my ( $name, $type ) = each %OpenTelemetry::Exporter::OTLP::SemanticConventions::TYPES ) {
+    next if $type =~ /\Astring/; # Already the default
+
     my $is_list = $type =~ s/\[\]\z//;
     $CONVENTIONS{$name} = {
         kind => $type,
