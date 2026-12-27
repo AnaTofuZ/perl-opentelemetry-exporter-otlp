@@ -13,12 +13,26 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
 
     use isa 'OpenTelemetry::SDK::Logs::LogRecord';
 
+    # The field for each kind of value, and how to write it. OTLP uses strings
+    # for 64-bit integers in JSON, and for infinity and NaN
+    my %ENCODE = (
+        string => [ stringValue => sub ($v) { "$v" } ],
+        bool   => [ boolValue   => sub ($v) { $v ? \1 : \0 } ],
+        int    => [ intValue    => sub ($v) { sprintf '%d', $v } ],
+        double => [ doubleValue => sub ($v) {
+            my $n = 0 + $v;
+            return 'NaN' if $n != $n;
+            return $n < 0 ? '-Infinity' : 'Infinity' if abs $n == 9**9**9;
+            return $n;
+        } ],
+    );
+
     method content_type () { 'application/json' }
 
     method serialise ($data) { encode_json $data }
 
-    method encode_arraylist ($v) {
-        [ map $self->encode_anyvalue($_), @$v ]
+    method encode_arraylist ( $v, $kind = 'string' ) {
+        [ map $self->encode_anyvalue( $_, $kind ), @$v ]
     }
 
     method encode_kvlist ($v) {
@@ -32,13 +46,13 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
         ]
     }
 
-    method encode_anyvalue ( $v ) {
+    method encode_anyvalue ( $v, $kind = 'string' ) {
         return {} unless defined $v;
 
         return { kvlistValue => { values => $self->encode_kvlist($v) } }
             if is_hashref $v;
 
-        return { arrayValue  => { values => $self->encode_arraylist($v) } }
+        return { arrayValue  => { values => $self->encode_arraylist( $v, $kind ) } }
             if is_arrayref $v;
 
         if ( my $ref = ref $v ) {
@@ -46,8 +60,8 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
             return {};
         }
 
-        # TODO: not strings
-        return { stringValue => "$v" };
+        my ( $field, $encode ) = @{ $ENCODE{$kind} };
+        return { $field => $encode->($v) };
     }
 
     method encode_resource ( $resource ) {

@@ -13,6 +13,15 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
     use Ref::Util qw( is_hashref is_arrayref );
     use Scalar::Util 'refaddr';
 
+    # The field for each kind of value. The protobuf library knows the type of
+    # each field, so it converts the values
+    my %FIELD = (
+        bool   => 'bool_value',
+        double => 'double_value',
+        int    => 'int_value',
+        string => 'string_value',
+    );
+
     method content_type () { 'application/x-protobuf' }
 
     method serialise ($data) {
@@ -27,13 +36,13 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
         die 'Unknown payload type';
     }
 
-    method encode_anyvalue ( $v ) {
+    method encode_anyvalue ( $v, $kind = 'string' ) {
         return {} unless defined $v;
 
         return { kvlist_value => { values => $self->encode_kvlist($v) } }
             if is_hashref $v;
 
-        return { array_value  => { values => $self->encode_arraylist($v) } }
+        return { array_value  => { values => $self->encode_arraylist( $v, $kind ) } }
             if is_arrayref $v;
 
         if ( my $ref = ref $v ) {
@@ -41,8 +50,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
             return {};
         }
 
-        # TODO: not strings
-        return { string_value => "$v" };
+        return { $FIELD{$kind} => $v };
     }
 
     method encode_resource ( $resource ) {
