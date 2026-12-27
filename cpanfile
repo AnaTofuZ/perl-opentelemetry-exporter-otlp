@@ -11,9 +11,13 @@ requires 'Path::Tiny';
 requires 'Syntax::Keyword::Dynamically';
 requires 'Syntax::Keyword::Match';
 requires 'Time::Piece';
+requires 'Type::Tiny', '1.004000';
+requires 'Types::Common::Numeric', '1.004000'; # In Type-Tiny, for IntRange
+requires 'Types::Standard', '1.004000'; # In Type-Tiny
 
 recommends 'Compress::Zlib';
 recommends 'Google::ProtocolBuffers::Dynamic';
+recommends 'Type::Tiny::XS'; # Faster type checks
 
 on test => sub {
     requires 'Test2::V0';

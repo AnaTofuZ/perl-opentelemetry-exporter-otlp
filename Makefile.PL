@@ -36,6 +36,9 @@ my %WriteMakefileArgs = (
     "Syntax::Keyword::Dynamically" => 0,
     "Syntax::Keyword::Match" => 0,
     "Time::Piece" => 0,
+    "Type::Tiny" => "1.004000",
+    "Types::Common::Numeric" => "1.004000",
+    "Types::Standard" => "1.004000",
     "isa" => 0
   },
   "TEST_REQUIRES" => {
@@ -68,6 +71,9 @@ my %FallbackPrereqs = (
   "Test2::V0" => 0,
   "Test::More" => 0,
   "Time::Piece" => 0,
+  "Type::Tiny" => "1.004000",
+  "Types::Common::Numeric" => "1.004000",
+  "Types::Standard" => "1.004000",
   "isa" => 0
 );
 

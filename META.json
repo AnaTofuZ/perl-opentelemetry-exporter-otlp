@@ -43,7 +43,8 @@
       "runtime" : {
          "recommends" : {
             "Compress::Zlib" : "0",
-            "Google::ProtocolBuffers::Dynamic" : "0"
+            "Google::ProtocolBuffers::Dynamic" : "0",
+            "Type::Tiny::XS" : "0"
          },
          "requires" : {
             "Feature::Compat::Try" : "0",
@@ -58,6 +59,9 @@
             "Syntax::Keyword::Dynamically" : "0",
             "Syntax::Keyword::Match" : "0",
             "Time::Piece" : "0",
+            "Type::Tiny" : "1.004000",
+            "Types::Common::Numeric" : "1.004000",
+            "Types::Standard" : "1.004000",
             "isa" : "0",
             "perl" : "v5.30.0"
          }
