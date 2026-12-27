@@ -1,0 +1,80 @@
+#!/usr/bin/env perl
+
+# Regenerates OpenTelemetry::Exporter::OTLP::SemanticConventions from a
+# checkout of https://github.com/open-telemetry/semantic-conventions
+#
+#     maint/update-semantic-conventions path/to/checkout v1.46.0
+
+use v5.30;
+use warnings;
+use experimental 'signatures';
+
+use File::Find 'find';
+use YAML::XS 'LoadFile';
+
+my ( $checkout, $version ) = @ARGV;
+die "Usage: $0 CHECKOUT VERSION\n" unless $version && -d "$checkout/model";
+
+my $target = 'lib/OpenTelemetry/Exporter/OTLP/SemanticConventions.pm';
+
+my @files;
+find sub { push @files, $File::Find::name if /\.ya?ml\z/ }, "$checkout/model";
+
+# Leave out strings, since that is how attributes are encoded by default
+sub kind ($type) {
+    if ( ref $type ) { # An enumeration
+        my @values = map $_->{value} // $_->{id}, @{ $type->{members} // $type };
+        return 'int' unless grep !/\A-?[0-9]+\z/, @values;
+        return;
+    }
+
+    return $type =~ s/boolean/bool/r
+        if $type =~ /\A(?:int|double|boolean)(?:\[\])?\z/;
+
+    die "Do not know how to handle $type\n"
+        unless $type =~ /\A(?:any|string(?:\[\])?|template\[string(?:\[\])?\])\z/;
+
+    return;
+}
+
+my ( %types, %seen, %refs );
+for my $file ( sort @files ) {
+    for my $doc ( LoadFile($file) ) {
+        # Version 2 of the file format has definitions at the top level. Before
+        # that, they were part of a group
+        my @attributes = map @{ $_->{attributes} // [] }, $doc, @{ $doc->{groups} // [] };
+
+        for my $attribute (@attributes) {
+            $refs{ $attribute->{ref} } = $file if defined $attribute->{ref};
+
+            my $id = $attribute->{key} // $attribute->{id} // next;
+            my $kind = kind( $attribute->{type} // next ) // '';
+
+            die "$id is defined with different types\n"
+                if ( $seen{$id} //= $kind ) ne $kind;
+
+            $types{$id} = $kind if $kind;
+        }
+    }
+}
+
+# Make sure we found the definition of every attribute
+my @missing = grep !exists $seen{$_}, sort keys %refs;
+die join "\n", 'No definition found for these attributes:', map( "$_ ($refs{$_})", @missing ), ''
+    if @missing;
+
+die "No attributes found\n" unless %types;
+
+open my $in, '<', $target or die "$target: $!";
+my $code = do { local $/; <$in> };
+
+my $table = join '', map sprintf( "    %-62s => '%s',\n", "'$_'", $types{$_} ), sort keys %types;
+
+$code =~ s/^(# BEGIN GENERATED\n).*^(# END GENERATED\n)/$1# From version $version of the semantic conventions\nour %TYPES = (\n$table);\n$2/ms
+    or die "Could not find the generated section in $target\n";
+
+open my $out, '>', $target or die "$target: $!";
+print $out $code;
+close $out or die "$target: $!";
+
+say sprintf '%d attributes, %d of them not strings', scalar keys %seen, scalar keys %types;
