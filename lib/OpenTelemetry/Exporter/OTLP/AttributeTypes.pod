@@ -46,7 +46,8 @@ the module, as shown above.
 
 Register your types before loading L<OpenTelemetry::SDK>. Its batch processor
 exports data from a separate process, which can start as soon as the SDK is
-loaded and will not see any changes made after that.
+loaded and will not see any changes made after that. This also applies to
+L</disable_checks> and L</enable_checks>.
 
 C<Bool>, C<Int>, C<Num>, and C<Str> from L<Types::Standard>, and any subtypes
 of these, are exported as booleans, integers, doubles, and strings
@@ -66,6 +67,21 @@ If you add your own, call C<no_coercions> first to remove the default one.
 
 You cannot change the types in the semantic conventions. Trying to do so logs a
 warning and has no effect.
+
+=head2 disable_checks
+
+    $class->disable_checks;
+
+Stops checking that values match the type of their attribute. Values that do
+not match are converted using Perl's rules, so an integer attribute set to
+"abc" is exported as 0, with a warning. Integers that do not fit in 64 bits are
+exported as a different number. Coercions still apply.
+
+=head2 enable_checks
+
+    $class->enable_checks;
+
+Checks that values match the type of their attribute. This is the default.
 
 =head1 SEE ALSO
 

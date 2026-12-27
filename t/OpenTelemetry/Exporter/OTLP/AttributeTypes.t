@@ -221,4 +221,30 @@ subtest 'Registration errors' => sub {
     is encoded( 'http.request.headers' => 1 ), '{"intValue":"1"}', 'Not in the conventions';
 };
 
+subtest 'Disabling checks' => sub {
+    $types->register( 'my.checked' => PositiveInt );
+    is encoded( 'my.checked' => -1 ), '{"stringValue":"-1"}', 'Checked by default';
+
+    $types->disable_checks;
+
+    is warnings {
+        is encoded( 'my.checked'  => -1    ), '{"intValue":"-1"}',     'Registered type is not checked';
+        is encoded( 'server.port' => 80    ), '{"intValue":"80"}',     'Valid values are not affected';
+        is encoded( 'server.port' => 'abc' ), '{"intValue":"0"}',      'Invalid integer';
+        is encoded( 'my.num'      => 'abc' ), '{"doubleValue":0}',     'Invalid double';
+        is encoded( 'my.bool'     => 'abc' ), '{"boolValue":true}',    'Invalid boolean';
+        is encoded( 'my.yes_no'   => 'yes' ), '{"boolValue":true}',    'Values are still coerced';
+        is encoded( 'my.other'    => 1     ), '{"stringValue":"1"}',   'Unknown types are still strings';
+        is encoded( 'server.port' => 9**9**9 ), '{"intValue":"0"}',  'Infinity as an integer';
+        is encoded( 'server.port' => 'nan' ), '{"intValue":"0"}',      'NaN as an integer';
+        is encoded( 'server.port' => undef ), '{}',                    'Undefined';
+    }, [
+        match qr{^Argument "abc" isn't numeric},
+        match qr{^Argument "abc" isn't numeric},
+    ], 'Perl warns about values that are not numbers';
+
+    $types->enable_checks;
+    is encoded( 'my.checked' => -1 ), '{"stringValue":"-1"}', 'Checks can be enabled again';
+};
+
 done_testing;

@@ -43,6 +43,11 @@ my @KINDS = (
 
 my ( %CONVENTIONS, %REGISTERED, %STRINGS, @STRING_PREFIXES );
 
+my $CHECK = 1;
+
+sub enable_checks  ( $class ) { $CHECK = 1; $class }
+sub disable_checks ( $class ) { $CHECK = 0; $class }
+
 sub _entry ( $kind, $is_list, $type = undef ) {
     my $otlp = $is_list ? ArrayRef[ $OTLP{$kind} ] : $OTLP{$kind};
 
@@ -131,6 +136,7 @@ sub import ( $class, @types ) { $class->register(@types) if @types }
 # Returns the kind of value to encode this attribute as, and the value to encode.
 # If we do not know its type, or if the value does not match it, this is a string
 # with the original value.
+# If checks are disabled, we assume that values match their types.
 sub resolve ( $class, $name, $value ) {
     my $entry = $CONVENTIONS{$name} // $REGISTERED{$name}
         // return ( string => $value );
@@ -141,7 +147,7 @@ sub resolve ( $class, $name, $value ) {
         # exporting the rest of the data
         my $ok = eval {
             $new = $type->coerce($value) if $type->has_coercion;
-            $type->check($new);
+            !$CHECK || $type->check($new);
         };
 
         $logger->warn(
@@ -152,7 +158,7 @@ sub resolve ( $class, $name, $value ) {
         return ( string => $value ) unless $ok;
     }
 
-    return ( string => $value ) unless $entry->{otlp}->check($new);
+    return ( string => $value ) if $CHECK && !$entry->{otlp}->check($new);
     return ( $entry->{kind}, $new );
 }
 

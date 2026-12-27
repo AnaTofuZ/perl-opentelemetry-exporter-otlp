@@ -19,7 +19,12 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
     my %ENCODE = (
         string => [ stringValue => sub ($v) { "$v" } ],
         bool   => [ boolValue   => sub ($v) { $v ? \1 : \0 } ],
-        int    => [ intValue    => sub ($v) { sprintf '%d', $v } ],
+        int    => [ intValue    => sub ($v) {
+            # For infinity and NaN this is not a number. We can only get those
+            # if type checks are disabled
+            my $n = sprintf '%d', $v;
+            return $n =~ /[^-0-9]/ ? '0' : $n;
+        } ],
         double => [ doubleValue => sub ($v) {
             my $n = 0 + $v;
             return 'NaN' if $n != $n;

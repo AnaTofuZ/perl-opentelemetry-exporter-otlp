@@ -371,6 +371,12 @@ subtest 'Attribute types' => sub {
 
     is $round_trip->( 'my.int' => '1' ), { int_value    => 1 }, 'Registered integer';
     is $round_trip->( 'my.str' => 1   ), { string_value => 1 }, 'Registered string';
+
+    $types->disable_checks;
+    is warnings {
+        is $round_trip->( 'my.int' => 'abc' ), { int_value => 0 }, 'Without checks';
+    }, [ match qr{"abc" isn't numeric} ], 'Warns about values that are not numbers';
+    $types->enable_checks;
 };
 
 done_testing;
