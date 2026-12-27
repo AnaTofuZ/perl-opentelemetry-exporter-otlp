@@ -8,6 +8,7 @@ our $VERSION = '0.023';
 class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
     use JSON::MaybeXS;
     use OpenTelemetry::Constants 'HEX_INVALID_SPAN_ID';
+    use OpenTelemetry::Exporter::OTLP::AttributeTypes;
     use Ref::Util qw( is_hashref is_arrayref );
     use Scalar::Util 'refaddr';
 
@@ -46,6 +47,22 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
         ]
     }
 
+    # Like encode_kvlist, but uses the name of each attribute to find the type
+    # of its value
+    method encode_attributes ($v) {
+        [
+            map {
+                my $kind = OpenTelemetry::Exporter::OTLP::AttributeTypes
+                    ->kind_of( $_, $v->{$_} );
+
+                {
+                    key   => $_,
+                    value => $self->encode_anyvalue( $v->{$_}, $kind ),
+                }
+            } keys %$v
+        ]
+    }
+
     method encode_anyvalue ( $v, $kind = 'string' ) {
         return {} unless defined $v;
 
@@ -66,14 +83,14 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
 
     method encode_resource ( $resource ) {
         {
-            attributes             => $self->encode_kvlist($resource->attributes),
+            attributes             => $self->encode_attributes($resource->attributes),
             droppedAttributesCount => $resource->dropped_attributes,
         };
     }
 
     method encode_span_event ( $event ) {
         {
-            attributes             => $self->encode_kvlist($event->attributes),
+            attributes             => $self->encode_attributes($event->attributes),
             droppedAttributesCount => $event->dropped_attributes,
             name                   => $event->name,
             timeUnixNano           => int $event->timestamp * 1_000_000_000,
@@ -82,7 +99,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
 
     method encode_span_link ( $link ) {
         {
-            attributes             => $self->encode_kvlist($link->attributes),
+            attributes             => $self->encode_attributes($link->attributes),
             droppedAttributesCount => $link->dropped_attributes,
             spanId                 => $link->context->hex_span_id,
             traceId                => $link->context->hex_trace_id,
@@ -98,7 +115,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
 
     method encode_span ( $span ) {
         my $data = {
-            attributes             => $self->encode_kvlist($span->attributes),
+            attributes             => $self->encode_attributes($span->attributes),
             droppedAttributesCount => $span->dropped_attributes,
             droppedEventsCount     => $span->dropped_events,
             droppedLinksCount      => $span->dropped_links,
@@ -123,7 +140,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
 
     method encode_log ( $log ) {
         my $data = {
-            attributes             => $self->encode_kvlist($log->attributes),
+            attributes             => $self->encode_attributes($log->attributes),
             body                   => $self->encode_anyvalue($log->body),
             droppedAttributesCount => $log->dropped_attributes,
             flags                  => $log->trace_flags->flags,
@@ -142,7 +159,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::JSON {
 
     method encode_scope ( $scope ) {
         {
-            attributes             => $self->encode_kvlist($scope->attributes),
+            attributes             => $self->encode_attributes($scope->attributes),
             droppedAttributesCount => $scope->dropped_attributes,
             name                   => $scope->name,
             version                => $scope->version,

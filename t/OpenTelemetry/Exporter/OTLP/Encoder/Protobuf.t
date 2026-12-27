@@ -338,4 +338,32 @@ subtest 'Undefined values' => sub {
     }, 'An empty AnyValue is accepted as a KeyValue value';
 };
 
+subtest 'Attribute types' => sub {
+    my $encoder = CLASS->new;
+
+    my $round_trip = sub ( $name, $value ) {
+        my $class = 'OpenTelemetry::Proto::Common::V1::KeyValue';
+        my ($data) = @{ $encoder->encode_attributes({ $name => $value }) };
+        $class->decode( $class->new_and_check($data)->encode )->get_value;
+    };
+
+    is $round_trip->( 'server.port' => '80'  ), { int_value    => 80    }, 'Integer';
+    is $round_trip->( 'server.port' => 'abc' ), { string_value => 'abc' }, 'Not an integer';
+    is $round_trip->( 'server.port' => undef ), {}, 'Undefined';
+
+    is $round_trip->( 'process.pid' => $_ ), { int_value => $_ }, "Integer limit $_"
+        for '9223372036854775807', '-9223372036854775808';
+
+    is $round_trip->( 'process.pid' => '-9223372036854775809' ),
+        { string_value => '-9223372036854775809' }, 'Integer out of range';
+
+    is $round_trip->( 'gen_ai.request.temperature' => '0.5' ), { double_value => 0.5 }, 'Double';
+    is $round_trip->( 'exception.escaped' => 1 ), { bool_value => T }, 'True';
+    is $round_trip->( 'exception.escaped' => 0 ), { bool_value => F }, 'False';
+
+    is $round_trip->( 'pprof.scope.sample_type_order' => [ 1, '2' ] ), {
+        array_value => { values => [ { int_value => 1 }, { int_value => 2 } ] },
+    }, 'List';
+};
+
 done_testing;

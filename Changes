@@ -2,6 +2,10 @@ Revision history for OpenTelemetry-Exporter-OTLP
 
 {{$NEXT}}
 
+    * Attributes in the semantic conventions are now exported with the
+      type defined there, instead of always as strings. This adds a
+      dependency on Type::Tiny.
+
 0.022     2026-10-15 21:02:56 BST
 
     * The code no longer warns when attempting to encode an undefined

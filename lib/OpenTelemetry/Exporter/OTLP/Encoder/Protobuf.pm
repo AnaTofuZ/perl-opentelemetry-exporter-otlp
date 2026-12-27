@@ -55,14 +55,14 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
 
     method encode_resource ( $resource ) {
         {
-            attributes               => $self->encode_kvlist($resource->attributes),
+            attributes               => $self->encode_attributes($resource->attributes),
             dropped_attributes_count => $resource->dropped_attributes,
         };
     }
 
     method encode_span_event ( $event ) {
         {
-            attributes               => $self->encode_kvlist($event->attributes),
+            attributes               => $self->encode_attributes($event->attributes),
             dropped_attributes_count => $event->dropped_attributes,
             name                     => $event->name,
             time_unix_nano           => int $event->timestamp * 1_000_000_000,
@@ -71,7 +71,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
 
     method encode_span_link ( $link ) {
         {
-            attributes               => $self->encode_kvlist($link->attributes),
+            attributes               => $self->encode_attributes($link->attributes),
             dropped_attributes_count => $link->dropped_attributes,
             span_id                  => $link->context->span_id,
             trace_id                 => $link->context->trace_id,
@@ -80,7 +80,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
 
     method encode_span ( $span ) {
         my $data = {
-            attributes               => $self->encode_kvlist($span->attributes),
+            attributes               => $self->encode_attributes($span->attributes),
             dropped_attributes_count => $span->dropped_attributes,
             dropped_events_count     => $span->dropped_events,
             dropped_links_count      => $span->dropped_links,
@@ -105,7 +105,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
 
     method encode_log ( $log ) {
         my $data = {
-            attributes               => $self->encode_kvlist($log->attributes),
+            attributes               => $self->encode_attributes($log->attributes),
             body                     => $self->encode_anyvalue( $log->body ),
             dropped_attributes_count => $log->dropped_attributes,
             flags                    => $log->trace_flags->flags,
@@ -124,7 +124,7 @@ class OpenTelemetry::Exporter::OTLP::Encoder::Protobuf
 
     method encode_scope ( $scope ) {
         {
-            attributes               => $self->encode_kvlist($scope->attributes),
+            attributes               => $self->encode_attributes($scope->attributes),
             dropped_attributes_count => $scope->dropped_attributes,
             name                     => $scope->name,
             version                  => $scope->version,
